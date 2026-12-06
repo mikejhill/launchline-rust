@@ -3,6 +3,13 @@
 Rust registry versions use reviewed version/changelog PRs. Earlier development
 snapshots remain in Git history; they were not the crates.io releases below.
 
+## [0.3.0](https://github.com/mikejhill/launchline-rust/compare/v0.2.2...v0.3.0) (2026-12-06)
+
+
+### Features
+
+* add a configurable header banner ([#16](https://github.com/mikejhill/launchline-rust/issues/16)) ([7f4eae4](https://github.com/mikejhill/launchline-rust/commit/7f4eae48fc8ede6b90a3af56da385de224f2915e))
+
 ## [0.2.2](https://github.com/mikejhill/launchline-rust/compare/v0.2.1...v0.2.2) (2026-10-29)
 
 
