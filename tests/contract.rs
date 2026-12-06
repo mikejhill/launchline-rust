@@ -143,6 +143,8 @@ fn real_child_receives_literal_args_environment_cwd_and_exit() {
     let config = LaunchLineConfig {
         entries: vec![entry.clone()],
         title: "test".into(),
+        banner: String::new(),
+        banner_color: "cyan".to_string(),
         on_exit: "exit".into(),
         show_exit: true,
         clear_on_launch: false,
@@ -219,6 +221,8 @@ fn child_sigterm_uses_shell_status() {
     let config = LaunchLineConfig {
         entries: vec![entry.clone()],
         title: "test".into(),
+        banner: String::new(),
+        banner_color: "cyan".to_string(),
         on_exit: "exit".into(),
         show_exit: true,
         clear_on_launch: false,

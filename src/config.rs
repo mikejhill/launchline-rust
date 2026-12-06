@@ -44,6 +44,10 @@ pub struct MenuConfig {
 pub struct LaunchLineConfig {
     pub entries: Vec<EntryConfig>,
     pub title: String,
+    /// Optional right-aligned header label, also appended to the window title.
+    pub banner: String,
+    /// One of [`BANNER_COLORS`].
+    pub banner_color: String,
     pub on_exit: String,
     pub show_exit: bool,
     pub clear_on_launch: bool,
@@ -67,6 +71,8 @@ struct RawConfig {
 #[derive(Deserialize)]
 struct RawSettings {
     title: Option<String>,
+    banner: Option<String>,
+    banner_color: Option<String>,
     on_exit: Option<String>,
     show_exit: Option<bool>,
     clear_on_launch: Option<bool>,
@@ -112,6 +118,10 @@ pub struct ConfigLoader;
 
 const ENV_VAR_NAME: &str = "LAUNCHLINE_CONFIG";
 const VALID_ON_EXIT: &[&str] = &["restart", "exit"];
+/// Permitted `banner_color` values.
+pub const BANNER_COLORS: &[&str] = &[
+    "red", "green", "yellow", "blue", "magenta", "cyan", "white", "gray",
+];
 
 const STARTER_CONFIG: &str = "\
 # LaunchLine configuration
@@ -119,6 +129,8 @@ const STARTER_CONFIG: &str = "\
 
 [settings]
 # title = \"LaunchLine\"
+# banner = \"\"           # right-aligned header label, e.g. the host name
+# banner_color = \"cyan\" # red, green, yellow, blue, magenta, cyan, white, gray
 # on_exit = \"restart\"   # \"restart\" (default) or \"exit\"
 # show_exit = true
 # clear_on_launch = true
@@ -191,6 +203,8 @@ impl ConfigLoader {
 
         let settings = raw.settings.unwrap_or(RawSettings {
             title: None,
+            banner: None,
+            banner_color: None,
             on_exit: None,
             show_exit: None,
             clear_on_launch: None,
@@ -207,6 +221,16 @@ impl ConfigLoader {
             return Err(LaunchLineError::Configuration(format!(
                 "Invalid on_exit value: '{on_exit}'. Must be one of: {}",
                 VALID_ON_EXIT.join(", ")
+            )));
+        }
+
+        let banner = settings.banner.unwrap_or_default();
+        Self::validate_display(&banner)?;
+        let banner_color = settings.banner_color.unwrap_or_else(|| "cyan".to_string());
+        if !BANNER_COLORS.contains(&banner_color.as_str()) {
+            return Err(LaunchLineError::Configuration(format!(
+                "Invalid banner_color value: '{banner_color}'. Must be one of: {}",
+                BANNER_COLORS.join(", ")
             )));
         }
 
@@ -238,6 +262,8 @@ impl ConfigLoader {
         Ok(LaunchLineConfig {
             entries,
             title,
+            banner,
+            banner_color,
             on_exit,
             show_exit,
             clear_on_launch,
@@ -625,7 +651,83 @@ command = "a"
         assert!(config.clear_on_launch, "default clear_on_launch");
         assert!(config.ghost_text, "default ghost_text");
         assert!(config.numeric_trigger, "default numeric_trigger");
+        assert_eq!(config.banner, "", "default banner");
+        assert_eq!(config.banner_color, "cyan", "default banner_color");
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn load_settings(name: &str, settings: &str) -> Result<LaunchLineConfig, LaunchLineError> {
+        let dir = std::env::temp_dir().join(format!("launchline_test_banner_{name}"));
+        let _ = fs::create_dir_all(&dir);
+        let path = dir.join("config.toml");
+        fs::write(
+            &path,
+            format!(
+                "[settings]
+{settings}
+[[entries]]
+name = \"X\"
+command = \"x\"
+"
+            ),
+        )
+        .unwrap();
+        let result = ConfigLoader::load(&path);
+        let _ = fs::remove_dir_all(&dir);
+        result
+    }
+
+    #[test]
+    fn banner_and_color_are_loaded() {
+        let config = load_settings(
+            "valid",
+            "banner = \"MHILL-X1\"
+banner_color = \"yellow\"",
+        )
+        .unwrap();
+        assert_eq!(config.banner, "MHILL-X1", "banner should match");
+        assert_eq!(config.banner_color, "yellow", "banner_color should match");
+    }
+
+    #[test]
+    fn invalid_banner_settings_fail() {
+        let cases = [
+            (
+                "orange",
+                "banner_color = \"orange\"",
+                "Invalid banner_color value: 'orange'",
+            ),
+            (
+                "case",
+                "banner_color = \"Cyan\"",
+                "Invalid banner_color value: 'Cyan'",
+            ),
+            ("banner-number", "banner = 12", "Invalid TOML"),
+            ("color-number", "banner_color = 3", "Invalid TOML"),
+            (
+                "control",
+                "banner = \"host\\u001b]0;x\"",
+                "control characters",
+            ),
+        ];
+        for (name, settings, message) in cases {
+            let error = load_settings(name, settings).expect_err(name).to_string();
+            assert!(
+                error.contains(message),
+                "{name}: expected {message:?} in {error:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn banner_colors_in_readme() {
+        let readme = include_str!("../README.md");
+        for color in BANNER_COLORS {
+            assert!(
+                readme.contains(&format!("`{color}`")),
+                "banner_color {color} not documented"
+            );
+        }
     }
 }

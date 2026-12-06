@@ -105,6 +105,8 @@ Config file format is [TOML](https://toml.io). The file has an optional
 | Key               | Type   | Default        | Description                                                       |
 | ----------------- | ------ | -------------- | ----------------------------------------------------------------- |
 | `title`           | string | `"LaunchLine"` | Window/tab title shown while the launcher is active               |
+| `banner`          | string | `""`           | Right-aligned header label, also added to the window title        |
+| `banner_color`    | string | `"cyan"`       | `red` `green` `yellow` `blue` `magenta` `cyan` `white` `gray`     |
 | `on_exit`         | string | `"restart"`    | Behavior after a launched tool exits: `restart` or `exit`         |
 | `show_exit`       | bool   | `true`         | Show **Exit** (`0`) at root; submenus always show **Back** (`0`)                |
 | `clear_on_launch` | bool   | `true`         | Clear terminal before launching an entry                          |
@@ -134,6 +136,7 @@ Each `[[entries]]` table defines a command or a submenu:
 - A root requires nonempty `[[entries]]` or a `[provider]` declaration.
 - Every entry needs `name` and either `command` or `menu`.
 - `on_exit` must be `"restart"` or `"exit"`.
+- `banner_color` must be one of the eight listed colors.
 - `args` must be a list (not a bare string).
 - `env` must be a TOML table (not a string or list).
 - If `working_directory` does not exist at load time, it is silently reset to
@@ -144,6 +147,8 @@ Each `[[entries]]` table defines a command or a submenu:
 ```toml
 [settings]
 title = "My Tools"
+banner = "MHILL-X1"
+banner_color = "yellow"
 on_exit = "restart"
 show_exit = true
 clear_on_launch = true

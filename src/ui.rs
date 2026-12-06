@@ -22,6 +22,55 @@ const BOLD: &str = "\x1b[1m";
 const WHITE: &str = "\x1b[97m"; // Bright white
 const RESET: &str = "\x1b[0m";
 
+/// Bright SGR colour for a permitted `banner_color` value.
+fn banner_sgr(color: &str) -> &'static str {
+    match color {
+        "red" => "\x1b[91m",
+        "green" => "\x1b[92m",
+        "yellow" => "\x1b[93m",
+        "blue" => "\x1b[94m",
+        "magenta" => "\x1b[95m",
+        "white" => "\x1b[97m",
+        "gray" => "\x1b[90m",
+        _ => "\x1b[96m",
+    }
+}
+
+/// Header title row: borders, bold title, and the right-aligned banner.
+fn title_row(title: &str, banner: &str, banner_color: &str, header_inner: usize) -> String {
+    let title_text = format!(" {title} ");
+    let title_fill = header_inner.saturating_sub(title_text.len());
+    let banner = fit_banner(banner, title_fill);
+    let banner_text = if banner.is_empty() {
+        " ".repeat(title_fill)
+    } else {
+        format!(
+            "{}{BOLD}{}{banner}{RESET} ",
+            " ".repeat(title_fill - banner.chars().count() - 1),
+            banner_sgr(banner_color),
+        )
+    };
+    format!(
+        "{HEADER_ACCENT}\u{2502}{RESET}{BOLD}{WHITE}{title_text}{RESET}{banner_text}{HEADER_ACCENT}\u{2502}{RESET}"
+    )
+}
+
+/// Fit the banner beside the title, keeping a gap and a right margin.
+///
+/// Returns the banner, its head plus an ellipsis when it is too long, or an
+/// empty string when it is unset or not even an ellipsis fits in `space`.
+fn fit_banner(banner: &str, space: usize) -> String {
+    let Some(room) = space.checked_sub(2).filter(|room| *room >= 1) else {
+        return String::new();
+    };
+    if banner.chars().count() <= room {
+        return banner.to_string();
+    }
+    let mut fitted: String = banner.chars().take(room - 1).collect();
+    fitted.push('\u{2026}');
+    fitted
+}
+
 /// A numbered entry for display (1-based index, 0 for Back or Exit).
 #[derive(Clone)]
 struct NumberedEntry<'a> {
@@ -697,11 +746,14 @@ impl<'a> LaunchLineUI<'a> {
         row += 1;
 
         // Title row
-        let title_text = format!(" {title} ");
-        let title_fill = header_inner.saturating_sub(title_text.len());
         buf.push_str(&format!(
-            "\x1b[{row};1H{HEADER_ACCENT}\u{2502}{RESET}{BOLD}{WHITE}{title_text}{RESET}{}{HEADER_ACCENT}\u{2502}{RESET}\x1b[K",
-            " ".repeat(title_fill),
+            "\x1b[{row};1H{}\x1b[K",
+            title_row(
+                title,
+                &self.config.banner,
+                &self.config.banner_color,
+                header_inner
+            ),
         ));
         row += 1;
 
@@ -850,7 +902,16 @@ impl<'a> LaunchLineUI<'a> {
 
         let mut stdout = io::stdout();
         if std::env::var_os("NO_COLOR").is_some() {
-            for color in [HEADER_ACCENT, ACTIVE_ACCENT, GRAY, BOLD, WHITE, RESET] {
+            let banner_color = banner_sgr(&self.config.banner_color);
+            for color in [
+                HEADER_ACCENT,
+                ACTIVE_ACCENT,
+                GRAY,
+                BOLD,
+                WHITE,
+                RESET,
+                banner_color,
+            ] {
                 buf = buf.replace(color, "");
             }
         }
@@ -867,12 +928,21 @@ impl<'a> LaunchLineUI<'a> {
         String::new()
     }
 
+    /// Terminal title: the configured title, plus the banner when one is set.
+    fn window_title(&self) -> String {
+        if self.config.banner.is_empty() {
+            self.config.title.clone()
+        } else {
+            format!("{} \u{2014} {}", self.config.title, self.config.banner)
+        }
+    }
+
     // -- Alternate screen --------------------------------------------------
 
     fn enter_alt_screen(&self) {
         let mut stdout = io::stdout();
         // Set terminal title
-        let _ = write!(stdout, "\x1b]0;{}\x07", self.config.title);
+        let _ = write!(stdout, "\x1b]0;{}\x07", self.window_title());
         // Enter alt screen + clear (no Kitty protocol — crossterm handles key decoding)
         let _ = stdout.write_all(b"\x1b[?1049h\x1b[H\x1b[2J");
         let _ = stdout.flush();
@@ -917,11 +987,98 @@ mod tests {
         assert_eq!(ui.cursor_pos, 0, "Cursor must remain on UTF-8 boundary");
     }
 
+    // ── Header banner ────────────────────────────────────────────────────
+
+    fn strip_sgr(text: &str) -> String {
+        let mut out = String::new();
+        let mut chars = text.chars();
+        while let Some(c) = chars.next() {
+            if c == '\x1b' {
+                for c in chars.by_ref() {
+                    if c == 'm' {
+                        break;
+                    }
+                }
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn banner_is_right_aligned_in_title_row() {
+        let row = strip_sgr(&title_row("LaunchLine", "MHILL-X1", "yellow", 72));
+        let expected = format!("\u{2502} LaunchLine {}MHILL-X1 \u{2502}", " ".repeat(51));
+        assert_eq!(
+            row, expected,
+            "banner should end one column before the border"
+        );
+    }
+
+    #[test]
+    fn banner_uses_configured_color() {
+        let row = title_row("LaunchLine", "MHILL-X1", "yellow", 72);
+        assert!(
+            row.contains("\x1b[1m\x1b[93mMHILL-X1\x1b[0m"),
+            "expected bold yellow banner, got {row:?}"
+        );
+    }
+
+    #[test]
+    fn empty_banner_keeps_original_title_row() {
+        let row = strip_sgr(&title_row("LaunchLine", "", "cyan", 72));
+        let expected = format!("\u{2502} LaunchLine {}\u{2502}", " ".repeat(60));
+        assert_eq!(row, expected, "empty banner must not change the title row");
+    }
+
+    #[test]
+    fn long_banner_is_truncated() {
+        // header_inner = terminal columns - 2, as in render().
+        for (inner, expected) in [
+            (20, "\u{2502} LaunchLine  ABCDE\u{2026} \u{2502}"),
+            (15, "\u{2502} LaunchLine  \u{2026} \u{2502}"),
+            (14, "\u{2502} LaunchLine   \u{2502}"),
+        ] {
+            let row = strip_sgr(&title_row("LaunchLine", "ABCDEFGHIJKLMNOP", "cyan", inner));
+            assert_eq!(row, expected, "inner width {inner}");
+        }
+    }
+
+    #[test]
+    fn banner_colors_map_to_distinct_sgr() {
+        let codes: std::collections::HashSet<_> = crate::config::BANNER_COLORS
+            .iter()
+            .map(|color| banner_sgr(color))
+            .collect();
+        assert_eq!(codes.len(), 8, "each banner color needs its own SGR code");
+        assert_eq!(banner_sgr("cyan"), "\x1b[96m", "cyan is bright cyan");
+    }
+
+    #[test]
+    fn window_title_includes_banner() {
+        let mut config = test_config(1);
+        config.title = "Tools".to_string();
+        assert_eq!(
+            LaunchLineUI::new(&config).window_title(),
+            "Tools",
+            "no banner"
+        );
+        config.banner = "MHILL-X1".to_string();
+        assert_eq!(
+            LaunchLineUI::new(&config).window_title(),
+            "Tools \u{2014} MHILL-X1",
+            "banner appended"
+        );
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────
 
     fn test_config(n: usize) -> LaunchLineConfig {
         LaunchLineConfig {
             title: "Test".to_string(),
+            banner: String::new(),
+            banner_color: "cyan".to_string(),
             on_exit: "restart".to_string(),
             show_exit: true,
             clear_on_launch: false,
@@ -949,6 +1106,8 @@ mod tests {
     fn named_config(names: &[&str]) -> LaunchLineConfig {
         LaunchLineConfig {
             title: "Test".to_string(),
+            banner: String::new(),
+            banner_color: "cyan".to_string(),
             on_exit: "restart".to_string(),
             show_exit: true,
             clear_on_launch: false,
