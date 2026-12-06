@@ -34,6 +34,11 @@ class ParityCheck:
             ("bad-on-exit", '[settings]\non_exit="retry"' + valid, 1),
             ("missing-name", '[[entries]]\ncommand="unused"', 1),
             ("unicode-name", valid + 'description="café"', 0),
+            ("banner", '[settings]\nbanner="MHILL-X1"\nbanner_color="gray"' + valid, 0),
+            ("banner-color-bad", '[settings]\nbanner_color="orange"' + valid, 1),
+            ("banner-color-case", '[settings]\nbanner_color="Cyan"' + valid, 1),
+            ("banner-number", "[settings]\nbanner=12\n" + valid, 1),
+            ("banner-control", '[settings]\nbanner="x\\u001b]0;bad"' + valid, 1),
         ]
         evidence = []
         with tempfile.TemporaryDirectory(prefix="launchline-parity-") as temp:

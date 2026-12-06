@@ -277,6 +277,8 @@ pub fn run(config: LaunchLineConfig, interrupted: Arc<AtomicBool>) -> i32 {
         let mut visible = LaunchLineConfig {
             entries: frame.entries.clone(),
             title: String::new(),
+            banner: config.banner.clone(),
+            banner_color: config.banner_color.clone(),
             on_exit: config.on_exit.clone(),
             show_exit: config.show_exit,
             clear_on_launch: config.clear_on_launch,

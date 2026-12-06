@@ -22,6 +22,8 @@ fn config(entries: Vec<EntryConfig>) -> LaunchLineConfig {
     LaunchLineConfig {
         entries,
         title: "Root".into(),
+        banner: String::new(),
+        banner_color: "cyan".into(),
         on_exit: "restart".into(),
         show_exit: true,
         clear_on_launch: false,
