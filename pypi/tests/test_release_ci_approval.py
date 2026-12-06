@@ -307,7 +307,10 @@ def test_approval_pin_and_workflow_permissions_remain_read_only_at_execution() -
         + (root / "scripts/approve_release_ci.py").read_text(encoding="utf-8")
         + "\nPY\n"
     )
-    assert planner["steps"][1]["run"] == expected
+    assert planner["environment"] == "main"
+    assert planner["steps"][0]["id"] == "app-token"
+    assert planner["steps"][2]["if"].endswith("steps.app-token.outputs.token == ''")
+    assert planner["steps"][2]["run"] == expected
     assert "merge" not in expected and "/reviews" not in expected
 
 
