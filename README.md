@@ -105,8 +105,8 @@ Config file format is [TOML](https://toml.io). The file has an optional
 | Key               | Type   | Default        | Description                                                       |
 | ----------------- | ------ | -------------- | ----------------------------------------------------------------- |
 | `title`           | string | `"LaunchLine"` | Window/tab title shown while the launcher is active               |
-| `banner`            | string  | `""`           | Label shown right-aligned in the header and appended to the window title, e.g. the host name |
-| `banner_color`      | string  | `"cyan"`       | Banner color: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, or `gray` |
+| `banner`          | string | `""`           | Right-aligned header label, also added to the window title        |
+| `banner_color`    | string | `"cyan"`       | `red` `green` `yellow` `blue` `magenta` `cyan` `white` `gray`     |
 | `on_exit`         | string | `"restart"`    | Behavior after a launched tool exits: `restart` or `exit`         |
 | `show_exit`       | bool   | `true`         | Show **Exit** (`0`) at root; submenus always show **Back** (`0`)                |
 | `clear_on_launch` | bool   | `true`         | Clear terminal before launching an entry                          |
