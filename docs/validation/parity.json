@@ -73,5 +73,30 @@
     "case": "unicode-name",
     "python": 0,
     "rust": 0
+  },
+  {
+    "case": "banner",
+    "python": 0,
+    "rust": 0
+  },
+  {
+    "case": "banner-color-bad",
+    "python": 1,
+    "rust": 1
+  },
+  {
+    "case": "banner-color-case",
+    "python": 1,
+    "rust": 1
+  },
+  {
+    "case": "banner-number",
+    "python": 1,
+    "rust": 1
+  },
+  {
+    "case": "banner-control",
+    "python": 1,
+    "rust": 1
   }
 ]
