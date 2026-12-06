@@ -21,7 +21,6 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-      issues: write
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       version: ${{ steps.release.outputs.version }}
