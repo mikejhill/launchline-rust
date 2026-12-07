@@ -613,6 +613,10 @@ class MutationAlerts:
             {self.LABEL} | {label["name"] for label in (issue or {}).get("labels", [])}
         )
         data = {"title": title, "body": body, "state": state, "labels": labels}
+        # Earlier versions assigned the owner; drop that legacy assignment.
+        legacy = [user["login"] for user in (issue or {}).get("assignees", [])]
+        if legacy:
+            data["assignees"] = sorted(set(legacy) - {"mikejhill"})
         if issue is None:
             self.client.api(f"{self.base}/issues", "POST", data)
         else:

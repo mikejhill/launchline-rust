@@ -131,7 +131,8 @@ class FakeGitHub(MODULE["GitHub"]):
                 number = int(path.rsplit("/", 1)[1])
                 record = next(i for i in self.issues if i["number"] == number)
             record.update(copy.deepcopy(payload))
-            assert "assignees" not in payload
+            if "assignees" in payload:
+                record["assignees"] = [{"login": n} for n in payload["assignees"]]
             record["labels"] = [{"name": name} for name in payload["labels"]]
             return copy.deepcopy(record)
         self.reads.append(path)
@@ -193,6 +194,18 @@ class TestMutationAlerts:
             assert client.issues[0]["labels"] == [{"name": "mutation-alert"}]
             assert "@" not in client.issues[0]["body"]
             assert "required: **100%**" in client.issues[0]["body"]
+
+    def test_update_drops_legacy_owner_assignment(self) -> None:
+        """Existing trackers lose the old owner assignment and keep other assignees."""
+        client = FakeGitHub()
+        payload = client.evidence(["killed"] * 3 + ["survived"])
+        client.publish(payload)
+        assert "assignees" not in client.writes[0][1]
+        client.issues[0]["assignees"] = [{"login": "mikejhill"}, {"login": "helper"}]
+        client.advance(2)
+        client.publish(client.evidence(["killed"] * 3 + ["survived"]))
+        assert client.writes[-1][1]["assignees"] == ["helper"]
+        assert client.issues[0]["labels"] == [{"name": "mutation-alert"}]
 
     def test_create_update_reopen_and_idempotence(self) -> None:
         """Repeated events reconcile one issue and fresh regressions reopen it."""
