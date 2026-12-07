@@ -131,7 +131,8 @@ class FakeGitHub(MODULE["GitHub"]):
                 number = int(path.rsplit("/", 1)[1])
                 record = next(i for i in self.issues if i["number"] == number)
             record.update(copy.deepcopy(payload))
-            record["assignees"] = [{"login": name} for name in payload["assignees"]]
+            assert "assignees" not in payload
+            record["labels"] = [{"name": name} for name in payload["labels"]]
             return copy.deepcopy(record)
         self.reads.append(path)
         if path == self.base:
@@ -189,7 +190,8 @@ class TestMutationAlerts:
         assert result["survivors"]
         assert len(client.issues) == issues
         if issues:
-            assert client.issues[0]["assignees"] == [{"login": "mikejhill"}]
+            assert client.issues[0]["labels"] == [{"name": "mutation-alert"}]
+            assert "@" not in client.issues[0]["body"]
             assert "required: **100%**" in client.issues[0]["body"]
 
     def test_create_update_reopen_and_idempotence(self) -> None:

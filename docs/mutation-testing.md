@@ -24,7 +24,7 @@ native-platform and CodeQL checks retain their existing PR/release roles.
   passes. Survivors remain in artifacts and summaries even when a passing score
   needs no issue. A missing threshold is an execution error, never a guessed pass.
 - A complete score **below** the threshold opens/updates/reopens one findings
-  issue per comparable scope, assigned to `mikejhill`.
+  issue per comparable scope, labeled `mutation-alert` (no assignee or mention).
 - Setup/harness errors, timeouts, invalid or missing mutants, malformed data,
   cancellation and skipped runs produce a separate deduplicated execution issue.
   They have no comparable score and cannot clear an existing regression.
