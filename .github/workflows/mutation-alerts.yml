@@ -358,6 +358,7 @@ jobs:
             """Keep findings and execution failures separate, with conservative recovery."""
 
             PREFIX = "<!-- mutation-alert-v1:"
+            LABEL = "mutation-alert"
             STATE = "<!-- mutation-state-v1:"
 
             def __init__(self, client: GitHub, repository: str) -> None:
@@ -646,11 +647,16 @@ jobs:
                     "partial, cancelled, skipped and malformed results cannot. "
                     f"See [mutation policy and operations](https://github.com/{self.repository}/blob/main/docs/mutation-testing.md).\n"
                 )
-                assignees = sorted(
-                    {"mikejhill"}
-                    | {user["login"] for user in (issue or {}).get("assignees", [])}
+                # A label, not an assignee or mention, so alerts send no email.
+                # GitHub creates the label on first use; existing labels are kept.
+                labels = sorted(
+                    {self.LABEL} | {label["name"] for label in (issue or {}).get("labels", [])}
                 )
-                data = {"title": title, "body": body, "state": state, "assignees": assignees}
+                data = {"title": title, "body": body, "state": state, "labels": labels}
+                # Earlier versions assigned the owner; drop that legacy assignment.
+                legacy = [user["login"] for user in (issue or {}).get("assignees", [])]
+                if legacy:
+                    data["assignees"] = sorted(set(legacy) - {"mikejhill"})
                 if issue is None:
                     self.client.api(f"{self.base}/issues", "POST", data)
                 else:
