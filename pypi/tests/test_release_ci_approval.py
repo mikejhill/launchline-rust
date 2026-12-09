@@ -33,6 +33,7 @@ def test_release_app_is_required_and_ci_remains_read_only() -> None:
     assert not any("checkout@" in step.get("uses", "") for step in planner["steps"])
     assert planner["environment"] == "main"
     assert planner["steps"][0]["id"] == "app-token"
+    assert planner["steps"][0]["if"] == "env.RELEASE_IDENTITY == 'app'"
     gate = planner["steps"][1]
     assert gate["name"] == "Require the release identity"
     assert "if" not in gate

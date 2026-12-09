@@ -18,9 +18,11 @@ are Cargo source distributions, not standalone native binaries.
    GitHub App (repository variable `RELEASE_APP_CLIENT_ID`, secret
    `RELEASE_APP_PRIVATE_KEY` in the `main` environment), so App-opened release
    PRs start ordinary PR-context CI. The App is required (workflow env
-   `RELEASE_IDENTITY: app`): if no App token is minted, the planner fails with
-   `release App not configured` before release-please runs. There is no
-   `GITHUB_TOKEN`, CI-approval, or CI-dispatch fallback.
+   `RELEASE_IDENTITY: app`), and the planner stops before release-please runs
+   without it: the App token step fails when the App credentials are missing or
+   invalid, and the identity gate fails with `release App not configured` if no
+   token was minted. There is no `GITHUB_TOKEN`, CI-approval, or CI-dispatch
+   fallback.
    All required checks and normal merge rules still apply.
 3. Read-only jobs validate the exact source on Windows x64, Linux x64 and macOS
    ARM64. Build the versioned archive once, clean-install its extracted source and
