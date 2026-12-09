@@ -14,19 +14,15 @@ are Cargo source distributions, not standalone native binaries.
    publish packages.
 2. Review and merge that PR through normal CI and review rules. The pinned action
    creates its immutable tag and a draft GitHub Release. The workflow never
-   approves PR reviews or merges PRs. GitHub can hold the release bot's PR-context
-   CI because the bot is a first-time contributor. Using its existing Actions
-   permission, the planner approves only that bot's same-repository generated PR
-   after verifying the exact head/base, four version files, unchanged dependency
-   records, immutable source trees and the pinned read-only CI definition. It
-   executes no PR code with its
-   write token. Changed source, workflows, authors or capabilities require review.
-   The contributor approval policy and branch protections remain unchanged.
-   If GitHub suppresses the PR event entirely, the planner dispatches the same
-   read-only CI from trusted main, checking out the immutable validated source.
-   Separate source and workflow SHA guards reject source or main races; the
-   dispatch never loads a workflow definition from the PR branch. Failed CI is
-   never replaced by a dispatch; uncertain approval writes stop for inspection.
+   approves PR reviews or merges PRs. Release-please acts as the owner's release
+   GitHub App (repository variable `RELEASE_APP_CLIENT_ID`, secret
+   `RELEASE_APP_PRIVATE_KEY` in the `main` environment), so App-opened release
+   PRs start ordinary PR-context CI. The App is required (workflow env
+   `RELEASE_IDENTITY: app`), and the planner stops before release-please runs
+   without it: the App token step fails when the App credentials are missing or
+   invalid, and the identity gate fails with `release App not configured` if no
+   token was minted. There is no `GITHUB_TOKEN`, CI-approval, or CI-dispatch
+   fallback.
    All required checks and normal merge rules still apply.
 3. Read-only jobs validate the exact source on Windows x64, Linux x64 and macOS
    ARM64. Build the versioned archive once, clean-install its extracted source and
