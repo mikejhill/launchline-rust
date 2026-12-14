@@ -1,5 +1,12 @@
 # LaunchLine (Rust)
 
+> [!IMPORTANT]
+> **This repository is archived.** LaunchLine's Rust implementation now lives in
+> [`rust/`](https://github.com/mikejhill/launchline/tree/main/rust) of the
+> [launchline monorepo](https://github.com/mikejhill/launchline), with its full
+> history. The crates.io package `launchline` is published from there (tags
+> `rust-vX.Y.Z`). File issues and pull requests in that repository.
+
 [![CI](https://github.com/mikejhill/launchline-rust/actions/workflows/ci.yml/badge.svg)](https://github.com/mikejhill/launchline-rust/actions/workflows/ci.yml)
 [![Release](https://github.com/mikejhill/launchline-rust/actions/workflows/release.yml/badge.svg)](https://github.com/mikejhill/launchline-rust/actions/workflows/release.yml)
 
